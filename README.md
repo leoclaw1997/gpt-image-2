@@ -7,7 +7,7 @@
 进入项目目录：
 
 ```bash
-cd /home/leo/gpt-image-local
+cd gpt-image-local
 ```
 
 安装依赖：
