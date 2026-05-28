@@ -46,7 +46,13 @@ async function getHistory() {
     const transaction = db.transaction(storeName, 'readonly');
     const request = transaction.objectStore(storeName).getAll();
 
-    request.onsuccess = () => resolve(request.result.sort((a, b) => b.id - a.id));
+    request.onsuccess = () => {
+      const items = request.result.sort((a, b) => b.id - a.id).map((item) => {
+        const d = new Date(item.id);
+        return { ...item, date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` };
+      });
+      resolve(items);
+    };
     request.onerror = () => reject(request.error);
   });
 }
@@ -101,11 +107,11 @@ function App() {
     [size]
   );
   const historyDates = useMemo(
-    () => [...new Set(history.map((item) => item.date || item.createdAt?.split(' ')[0]).filter(Boolean))],
+    () => [...new Set(history.map((item) => item.date).filter(Boolean))],
     [history]
   );
   const filteredHistory = useMemo(
-    () => history.filter((item) => !historyDate || (item.date || item.createdAt?.split(' ')[0]) === historyDate),
+    () => history.filter((item) => !historyDate || item.date === historyDate),
     [history, historyDate]
   );
 
@@ -190,6 +196,10 @@ function App() {
 
       setConfig({ ...payload, apiKey: '' });
       setConfigSuccess('配置已保存，新的生成请求会立即使用此配置。');
+      setTimeout(() => {
+        setConfigOpen(false);
+        setConfigSuccess('');
+      }, 1500);
     } catch (err) {
       setConfigError(err.message);
     } finally {
@@ -216,6 +226,7 @@ function App() {
       }
 
       const createdAt = new Date();
+      const dateStr = `${createdAt.getFullYear()}-${String(createdAt.getMonth() + 1).padStart(2, '0')}-${String(createdAt.getDate()).padStart(2, '0')}`;
 
       setImages(payload.images);
       setHistory(await saveHistoryItem({
@@ -224,7 +235,7 @@ function App() {
         size,
         quality,
         images: payload.images,
-        date: createdAt.toISOString().slice(0, 10),
+        date: dateStr,
         createdAt: createdAt.toLocaleString(),
       }));
     } catch (err) {
@@ -317,10 +328,15 @@ function App() {
 
           <div className="result-canvas">
             {loading ? (
-              <div className="loading-state">
-                <div className="loader-ring" />
-                <strong>正在生成作品</strong>
-                <span>模型绘制中，请稍等片刻…</span>
+              <div className="image-grid">
+                {Array.from({ length: count }).map((_, index) => (
+                  <div className="image-card loading-card" key={`loading-${index}`}>
+                    <div className="loading-card-inner">
+                      <div className="loader-ring" />
+                      <span>生成第 {index + 1} 张中…</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : error ? (
               <div className="empty-state">

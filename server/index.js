@@ -7,8 +7,12 @@ import { fileURLToPath } from 'node:url';
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
+
+// 打包后 asar 是只读的，配置文件需要写到 asar 外面
+const isAsar = __dirname.includes('app.asar');
+const configDir = isAsar ? path.resolve(projectRoot, '..', '..') : projectRoot;
 const distPath = path.join(projectRoot, 'dist');
-const envPath = path.join(projectRoot, '.env');
+const envPath = path.join(configDir, '.env');
 
 dotenv.config({ path: envPath });
 
